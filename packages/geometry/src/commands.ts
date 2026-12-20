@@ -9,6 +9,7 @@ import { add, cleanPt, dist, dot, norm, perp, projectOnSegment, rotate, samePoin
 import { centroid, pointInPolygon, polygonsOverlap, signedArea, validatePolygon, bbox, interiorPoint } from './polygon';
 import { DEFAULT_RAILING_HEIGHT, edgeKey, furnitureCorners, openingGeometry, pt, roomPoints, uid, wallEnds, wallHeight, wallLength } from './model';
 import { roomEdgeWalls, roomMetrics, openingOffsets } from './measure';
+import type { KitchenPlacement } from './kitchen';
 
 const fail = (code: string, msg: string): never => { throw new GeometryError(code, msg); };
 const copy = <T>(x: T): T => structuredClone(x);
@@ -842,6 +843,26 @@ export function addFurniture(prev: Floor, item: Omit<Furniture, 'id'>): { floor:
   const id = uid();
   f.furniture[id] = { ...item, id };
   return { floor: finalize(prev, f), id };
+}
+
+/** Put a planned kitchen into the floor as objects — one command, so one undo removes it all. */
+export function addKitchen(prev: Floor, roomId: ID, placements: KitchenPlacement[], lang: 'en' | 'he' = 'en'): { floor: Floor; ids: ID[] } {
+  if (!prev.rooms[roomId]) fail('missing', 'Room not found');
+  if (!placements.length) fail('kitchen', 'Nothing to place.');
+  let f = copy(prev);
+  const ids: ID[] = [];
+  for (const p of placements) {
+    const id = uid();
+    ids.push(id);
+    f.furniture[id] = {
+      id, catalogId: p.catalogId, name: p.name, category: 'kitchen',
+      x: p.x, y: p.y, rotation: p.rotation, width: p.width, depth: p.depth, height: p.height,
+      elevation: p.elevation, mirrored: false, layer: 'furniture', color: p.color,
+      meta: { shape: p.shape, kitchen: roomId },
+    };
+  }
+  void lang;
+  return { floor: finalize(prev, f), ids };
 }
 
 export function updateFurniture(prev: Floor, id: ID, patch: Partial<Omit<Furniture, 'id'>>): Floor {

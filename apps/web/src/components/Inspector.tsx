@@ -12,6 +12,7 @@ import { catalogById } from '../../../../packages/shared-types/src/catalog';
 import { Icon } from './Icon';
 import { LengthField, NumberField, TextField, SelectField, Check, Stat, MATERIALS } from './fields';
 import { CameraDialog } from './CameraDialog';
+import { KitchenDialog } from './KitchenDialog';
 
 export function Inspector() {
   const { t } = useT();
@@ -92,6 +93,7 @@ export function Inspector() {
             );
           })}
         </div>
+        <RoomKitchen roomId={id} floor={floor} />
         <RoomPhotos roomId={id} floor={floor} />
         <SplitRoom roomId={id} floor={floor} />
         <div className="row">
@@ -383,6 +385,25 @@ function FloorPanel({ floor }: { floor: Floor }) {
         </details>
       )}
     </Panel>
+  );
+}
+
+/** Fit a kitchen to this room, or clear the one that is in it. */
+function RoomKitchen({ roomId, floor }: { roomId: string; floor: Floor }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const mine = Object.values(floor.furniture).filter((f) => f.meta.kitchen === roomId);
+  return (
+    <div className="row">
+      <button className="btn" data-testid="room-kitchen" onClick={() => setOpen(true)}><Icon name="cabinet" size={16} /> {mine.length ? t('kitchenRedo') : t('kitchenDesigner')}</button>
+      {mine.length > 0 && (
+        <button className="btn danger" data-testid="room-kitchen-clear" onClick={() => {
+          editFloor('Remove kitchen', (f) => mine.reduce((acc, x) => deleteEntity(acc, x.id), f));
+          select([]);
+        }}>{t('kitchenClear')} ({mine.length})</button>
+      )}
+      {open && <KitchenDialog roomId={roomId} floor={floor} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 

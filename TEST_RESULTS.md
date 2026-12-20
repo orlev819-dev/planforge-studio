@@ -43,6 +43,16 @@ a drawn partition is still deleted outright, and the open state survives a save/
 E2E (1): two rooms sharing a wall → eraser on it → still two rooms, 7 walls, kind `open` → Living stays 14.00 m², Kitchen 10.50 m², passage 3.35 m → 3D part count drops →
 the wall panel shows Open with its hint, *Put the wall back* closes it, and *Remove this wall (open space)* opens it again from the panel with both rooms intact → survives a reload.
 
+## Kitchen designer (6 unit + 1 E2E)
+Unit (6): a straight kitchen fills a 4.00 m wall with standard carcases, a worktop at 0.90 m and wall units, everything inside the room and nothing overlapping ·
+every requested appliance is built in, the sink let into the worktop at 0.70 m, the hob on it and the hood over it ·
+a door keeps the whole run clear while a window only stops the wall units, with the worktop running under it ·
+L and U turn the corner with the second run starting clear of the first one's depth ·
+options are respected (no wall units, a tall unit, custom finishes) and impossible ones are refused with a reason ·
+placing it is one command with one id per object, and the summary matches the plan.
+E2E (1): preview before anything is placed → L layout and a dark finish → 8+ objects on two axes, each tagged to the room → one undo removes the whole kitchen, redo restores it →
+20+ parts in 3D → survives a reload → **Remove kitchen** clears it.
+
 ## Furniture & interior design (5 unit + 2 E2E)
 Unit (5): every catalogue entry is unique, in a real category, named in both languages, with a valid colour, realistic size and elevation, and all 14 briefed categories are populated (110 items) ·
 every item builds real geometry — at least three parts for anything that is not a slab, each inside the object's own bounds and filling its footprint ·
