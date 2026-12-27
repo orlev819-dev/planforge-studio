@@ -136,3 +136,8 @@ Not covered: real WebKit/Safari, Apple Pencil, iOS on-screen keyboard behaviour.
 ## Not covered by automated tests
 Touch/pinch on real devices, Firefox/Safari, PNG/JPEG/GLB/OBJ downloads through the UI (writers are unit-tested),
 version-history UI, large-plan performance. No server, sync or authorization tests exist because those modules are not built.
+
+## Dashboard plan preview (1 unit + 1 E2E)
+Unit (1): the export SVG still carries its paper size in millimetres at the drawing scale, the dashboard preview carries none and scales to its box instead, and both describe the same drawing (identical viewBox).
+E2E (1): a project with a room plus a stray wall → back to the dashboard → the preview stays inside the card (≤ 170 px tall, card ≤ 420 px wide) and the title, area and buttons sit below it, not under it.
+Without the fix the same test measures a 272 px image in a 160 px box — the overlap in the report.

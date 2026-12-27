@@ -102,3 +102,21 @@ test('older projects without kind migrate to solid walls and still validate', ()
   const direct = parseProject(raw);
   assert.equal(Object.values(direct.floors[0].walls)[0].railingStyle, 'bars');
 });
+
+test('an SVG export carries its paper size; a preview scales to whatever box it is put in', () => {
+  const f = addRectRoom(createFloor('F'), { x: 0, y: 0, width: 4, length: 3 }).floor;
+  const prims = buildDrawing(f, { unit: 'm', precision: 2 });
+
+  const paper = toSVG(prims, {});
+  assert.match(/<svg[^>]*>/.exec(paper)![0], /width="[\d.]+mm" height="[\d.]+mm"/);     // real size at the drawing scale
+  assert.match(paper, /viewBox="/);
+
+  const preview = toSVG(prims, { fit: true });
+  const root = (x: string) => /<svg[^>]*>/.exec(x)![0];
+  assert.doesNotMatch(root(preview), /\swidth=/);                 // no intrinsic size to blow out a card
+  assert.doesNotMatch(root(preview), /\sheight=/);
+  assert.match(root(preview), /preserveAspectRatio="xMidYMid meet"/);
+  // both describe the same drawing
+  const box = /viewBox="([^"]+)"/;
+  assert.equal(box.exec(preview)![1], box.exec(paper)![1]);
+});

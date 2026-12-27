@@ -79,7 +79,7 @@ export function Editor() {
   return (
     <div className="editor" data-testid="editor">
       <div className="topbar">
-        <button className="icon-btn" onClick={() => go({ page: 'dashboard' })} title={t('dashboard')} aria-label={t('dashboard')}><Icon name="back" size={20} /></button>
+        <button className="icon-btn" data-testid="back-to-dashboard" onClick={() => go({ page: 'dashboard' })} title={t('dashboard')} aria-label={t('dashboard')}><Icon name="back" size={20} /></button>
         <input className="project-name" data-testid="project-title" value={project.name} onChange={(e) => setState({ project: { ...project, name: e.target.value } })} onBlur={(e) => editProject('Rename project', (p) => ({ ...p, name: e.target.value.trim() || p.name }))} />
         <div className="sep" />
         <button className="btn sm" data-testid="undo" disabled={!canUndo} onClick={undo} title="Ctrl+Z"><Icon name="undo" size={18} /> <span className="lbl">{t('undo')}</span></button>

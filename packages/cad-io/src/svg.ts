@@ -6,7 +6,12 @@ const n = (x: number) => +x.toFixed(4);
 const path = (pts: { x: number; y: number }[], closed: boolean) => pts.map((p, i) => `${i ? 'L' : 'M'}${n(p.x)} ${n(p.y)}`).join(' ') + (closed ? ' Z' : '');
 
 /** SVG in real-world meters (1 user unit = 1 m). width/height attributes in mm at the given scale (default 1:50). */
-export function toSVG(prims: Prim[], opts: { scaleDenominator?: number; title?: string; background?: string } = {}): string {
+/**
+ * `fit`: leave the paper size off and scale to whatever box the SVG is put in — for a preview or a
+ * thumbnail. Without it the file carries its real size in millimetres at the drawing scale, which
+ * is what a printed export needs.
+ */
+export function toSVG(prims: Prim[], opts: { scaleDenominator?: number; title?: string; background?: string; fit?: boolean } = {}): string {
   const b = drawingBounds(prims);
   const m = 0.6;
   const x0 = b.minX - m, y0 = b.minY - m, w = b.maxX - b.minX + 2 * m, h = b.maxY - b.minY + 2 * m;
@@ -28,7 +33,10 @@ export function toSVG(prims: Prim[], opts: { scaleDenominator?: number; title?: 
   }
   const order = ['rooms', 'walls', 'windows', 'doors', 'furniture', 'ceilings', 'dimensions', 'text', 'annotations'];
   for (const l of order) if (layers.has(l)) parts.push(`<g id="layer-${l}">${layers.get(l)!.join('')}</g>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${n(w * k)}mm" height="${n(h * k)}mm" viewBox="${n(x0)} ${n(y0)} ${n(w)} ${n(h)}">` +
+  const size = opts.fit
+    ? `preserveAspectRatio="xMidYMid meet"`
+    : `width="${n(w * k)}mm" height="${n(h * k)}mm"`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="${n(x0)} ${n(y0)} ${n(w)} ${n(h)}">` +
     (opts.title ? `<title>${esc(opts.title)}</title>` : '') +
     `<rect x="${n(x0)}" y="${n(y0)}" width="${n(w)}" height="${n(h)}" fill="${opts.background ?? '#ffffff'}"/>${parts.join('')}</svg>\n`;
 }

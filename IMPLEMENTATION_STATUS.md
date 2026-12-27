@@ -18,7 +18,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, partial or manually veri
 ## Feature completion matrix
 | Area | Feature | Status |
 |---|---|---|
-| Projects | create, rename, duplicate, archive/unarchive, delete to trash, restore, delete forever, search, date filter, sort, address/description, autosave, thumbnails, area/floors/status on cards | ✅ |
+| Projects | create, rename, duplicate, archive/unarchive, delete to trash, restore, delete forever, search, date filter, sort, address/description, autosave, plan previews scaled to fit their card, area/floors/status on cards | ✅ |
 | Projects | cover images, folders/organisation, sharing | ❌ (sharing = JSON export only) |
 | Floors | add, duplicate, delete, rename, elevation, default height/thickness | ✅ |
 | 2D canvas | wheel/pinch zoom, pan, selection, multi-select (shift + marquee), drag, rotate, resize handles, shortcuts, context menu, copy/paste/duplicate, delete, undo/redo, grid, rulers, layer visibility | ✅ |
