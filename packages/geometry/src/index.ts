@@ -7,3 +7,4 @@ export * from './format';
 export * from './project';
 export * from './schema';
 export * from './kitchen';
+export * from './capture';

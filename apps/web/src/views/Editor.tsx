@@ -21,6 +21,7 @@ const TOOLS: { id: Tool; key: TKey; icon: IconName; kbd?: string; primary?: bool
   { id: 'select', key: 'select', icon: 'select', kbd: 'V', primary: true },
   { id: 'pan', key: 'pan', icon: 'pan', kbd: 'H', primary: true },
   { id: 'room', key: 'room', icon: 'room', kbd: 'R', primary: true },
+  { id: 'capture', key: 'capture', icon: 'tape', kbd: 'M', primary: true },
   { id: 'wall', key: 'wall', icon: 'wall', kbd: 'W', primary: true },
   { id: 'railing', key: 'railing', icon: 'railing', kbd: 'B', primary: true },
   { id: 'door', key: 'door', icon: 'door', kbd: 'D', primary: true },

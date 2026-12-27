@@ -11,6 +11,7 @@ import {
   moveRoom, moveVertex, moveWall, norm, openingGeometry, perp, pointInPolygon, projectOnSegment, roomPoints, sub, updateFurniture, updateOpening, updateWall,
   wallEnds, rotateRoom, objectToWallDistance, addCeilingDrop, updateCeilingDrop, ceilingAbove, deleteCorner, mergeWallsAt, signedArea, polygonArea, formatArea, bbox, parseLength,
   closeWallLoop, wallLoopAt, openingOffsets, addPhoto, add, scale,
+  captureState, captureOutline, suggestHeading, headingDir, type CaptureSeg,
 } from '../../../../packages/geometry/src/index';
 import { buildDrawing, drawingBounds, type Layer } from '../../../../packages/cad-io/src/drawing';
 import { catalogById } from '../../../../packages/shared-types/src/catalog';
@@ -71,6 +72,8 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
   const [typed, setTyped] = useState('');
   const [menu, setMenu] = useState<{ x: number; y: number; hit: Hit | null; world: Vec2 } | null>(null);
   const [camera, setCamera] = useState<Vec2 | null>(null);   // where a photo about to be taken will be pinned
+  /** walking a room wall by wall: where it started, the walls so far, and the direction offered next */
+  const [cap, setCap] = useState<{ origin: Vec2; segs: CaptureSeg[]; heading: number } | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
   const [, force] = useState(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -251,6 +254,34 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     if (ok && id) select([id]);
   }
 
+  /** add the wall in the offered direction and look at where that leaves the walk */
+  function captureAdd(length: number) {
+    if (!cap || !(length > 0)) return;
+    const segs = [...cap.segs, { heading: cap.heading, length }];
+    const st = captureState(cap.origin, segs);
+    setBarLen('');
+    if (st.closed) { captureFinish(cap.origin, segs); return; }
+    setCap({ ...cap, segs, heading: suggestHeading(segs) });
+  }
+
+  /** turn the walk into a room (joining the last corner back to the first) */
+  function captureFinish(origin: Vec2, segs: CaptureSeg[]) {
+    let outline: Vec2[];
+    try { outline = captureOutline(origin, segs); }
+    catch (e) { toast(e instanceof GeometryError ? e.message : String(e), 'error'); return; }
+    let id: ID | null = null;
+    const ok = editFloor('Measure room', (f) => {
+      const r = addRoom(f, outline, { name: roomName(f) });
+      id = r.roomId;
+      return r.floor;
+    });
+    if (!ok) return;
+    setCap(null);
+    setTool('select');
+    if (id) select([id]);
+    toast(t('captureDone').replace('{n}', String(outline.length)));
+  }
+
   const roomName = (f: Floor) => `${lang === 'he' ? 'חדר' : 'Room'} ${Object.keys(f.rooms).length + 1}`;
 
   /**
@@ -375,6 +406,13 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
         if (poly.length >= 3) finishPolygon(poly);
         return;
       }
+      // walking a room: the arrow keys turn, Enter takes the wall, Backspace takes it back
+      if (cap && !e.metaKey && !e.ctrlKey) {
+        const dirKey: Record<string, number> = { ArrowRight: 0, ArrowDown: 90, ArrowLeft: 180, ArrowUp: 270 };
+        if (dirKey[e.key] !== undefined) { e.preventDefault(); setCap({ ...cap, heading: dirKey[e.key] }); return; }
+        if (e.key === 'Backspace' && !barLen) { e.preventDefault(); const segs = cap.segs.slice(0, -1); setCap({ ...cap, segs, heading: segs.length ? suggestHeading(segs) : 0 }); return; }
+        if (e.key === 'Escape') { e.preventDefault(); setCap(null); setBarLen(''); return; }
+      }
       if (e.key === 'Escape') { setPoly([]); setWallStart(null); setDimStart(null); setCalib([]); setTyped(''); setMenu(null); inter.current = null; setPreview(null); if (getState().tool !== 'select') setTool('select'); else select([]); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
       if (k === 'r' && getState().selection.length) { rotateSelection(e.shiftKey ? -90 : 90); return; }
@@ -397,6 +435,8 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
   // laser readings while drawing: next corner at the measured distance toward the cursor
   useEffect(() => {
     setCanvasLaserHandler((L) => {
+      // measuring a room wall by wall: the reading is the wall in front of you
+      if (cap) { captureAdd(L); return true; }
       const anchor = wallStart ?? (poly.length ? poly[poly.length - 1] : null);
       if (!anchor) return false;
       if (!hover || ptype.current !== 'mouse') { setBarLen(String(+L.toFixed(4))); return true; }
@@ -526,6 +566,7 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
         if (id) { select([id]); setTool('select'); }
         return;
       }
+      case 'capture': { if (!cap) setCap({ origin: sn.p, segs: [], heading: 0 }); return; }
       case 'photo': { setCamera(sn.p); return; }
       case 'eraser': { const h = hitTest(w); if (h && h.type !== 'rotate-handle' && h.type !== 'resize-handle') editFloor('Erase', (f) => deleteEntity(f, h.id)); return; }
       case 'calibrate': {
@@ -795,6 +836,51 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
       ctx.beginPath(); ctx.arc(p.x, p.y + 0.6, 2.2, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+    // the room being walked wall by wall: the corners so far, each length, and the way back
+    if (cap) {
+      const st = captureState(cap.origin, cap.segs);
+      const pts = st.points.map(S);
+      ctx.save();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#1d7cf2'; ctx.fillStyle = '#1d7cf2';
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+      // the length of each wall, on the wall
+      ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+      cap.segs.forEach((seg, i) => {
+        const a0 = pts[i], b0 = pts[i + 1];
+        const mid = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
+        const label = formatLength(seg.length, settings.unit, settings.precision);
+        const w = ctx.measureText(label).width;
+        ctx.fillStyle = dark ? '#15171c' : '#fff';
+        ctx.fillRect(mid.x - w / 2 - 4, mid.y - 9, w + 8, 16);
+        ctx.fillStyle = '#1d7cf2';
+        ctx.fillText(label, mid.x, mid.y + 3);
+      });
+      for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#1d7cf2'; ctx.fill(); }
+      // the direction offered for the next wall
+      const last = st.points[st.points.length - 1];
+      const d = headingDir(cap.heading);
+      const tip = S({ x: last.x + d.x * 0.6, y: last.y + d.y * 0.6 });
+      const from = S(last);
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = '#f59f00'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(tip.y - from.y, tip.x - from.x);
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(tip.x - Math.cos(ang - 0.4) * 10, tip.y - Math.sin(ang - 0.4) * 10);
+      ctx.lineTo(tip.x - Math.cos(ang + 0.4) * 10, tip.y - Math.sin(ang + 0.4) * 10);
+      ctx.closePath(); ctx.fillStyle = '#f59f00'; ctx.fill();
+      // the way back to the start, once there is a room to close
+      if (st.canClose) {
+        const o = S(cap.origin);
+        ctx.setLineDash([3, 5]); ctx.strokeStyle = '#868e96'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(o.x, o.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
     // the selected opening shows the two distances you measure on site: corner to its near side,
     // and its far side to the next corner (screen only — never in an export)
     for (const id of selection) {
@@ -934,7 +1020,7 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     if (hover) { const s = S(hover.snap.p); ctx.strokeStyle = '#e8590c'; ctx.beginPath(); ctx.moveTo(s.x, 0); ctx.lineTo(s.x, R); ctx.moveTo(0, s.y); ctx.lineTo(R, s.y); ctx.stroke(); }
   });
 
-  const hint = tool === 'photo' ? t('photoHint') : tool === 'railing' ? t('hintRailing') : tool === 'ceiling' ? t('hintCeiling') : tool === 'room' ? t(coarse ? 'hintRoomTouch' : 'hintRoom') : tool === 'wall' ? t(coarse ? 'hintWallTouch' : 'hintWall') : ['door', 'window', 'opening'].includes(tool) ? t('hintOpening') : tool === 'furniture' ? t('hintFurniture') : tool === 'dimension' ? t('hintDimension') : tool === 'corner' ? t('hintCorner') : tool === 'calibrate' ? t('calibrateHint') : null;
+  const hint = tool === 'capture' ? t('captureHint') : tool === 'photo' ? t('photoHint') : tool === 'railing' ? t('hintRailing') : tool === 'ceiling' ? t('hintCeiling') : tool === 'room' ? t(coarse ? 'hintRoomTouch' : 'hintRoom') : tool === 'wall' ? t(coarse ? 'hintWallTouch' : 'hintWall') : ['door', 'window', 'opening'].includes(tool) ? t('hintOpening') : tool === 'furniture' ? t('hintFurniture') : tool === 'dimension' ? t('hintDimension') : tool === 'corner' ? t('hintCorner') : tool === 'calibrate' ? t('calibrateHint') : null;
   const cursor = tool === 'pan' || inter.current?.kind === 'pan' ? 'grab' : tool === 'select' ? (hover?.hit ? (hover.hit.type === 'room' || hover.hit.type === 'furniture' || hover.hit.type === 'wall' ? 'move' : 'pointer') : 'default') : 'crosshair';
 
   const menuItems = (() => {
@@ -967,6 +1053,27 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
         onDragOver={(e) => e.preventDefault()} onDrop={onDrop}
       />
       {hint && <div className="canvas-hint">{hint}{typed && <b> ⌨ {typed}</b>}</div>}
+      {tool === 'capture' && !cap && <div className="draw-bar" data-testid="capture-start">{t('captureStart')}</div>}
+      {cap && (() => {
+        const st = captureState(cap.origin, cap.segs);
+        const unit = settings.unit;
+        return (
+          <div className="draw-bar capture-bar" data-testid="capture-bar" onPointerDown={(e) => e.stopPropagation()}>
+            <span className="cap-n" data-testid="capture-count">{t('captureWall')} {cap.segs.length + 1}</span>
+            {([['↑', 270], ['→', 0], ['↓', 90], ['←', 180]] as const).map(([lbl, h]) => (
+              <button key={h} className={`btn ${cap.heading === h ? 'primary' : ''}`} data-testid={`capture-dir-${h}`}
+                title={t('captureTurnHint')} onClick={() => setCap({ ...cap, heading: h })}>{lbl}</button>
+            ))}
+            <input className="bar-len" data-testid="capture-length" inputMode="decimal" placeholder={t('length')} value={barLen}
+              autoFocus onChange={(e) => setBarLen(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { const L = parseLength(barLen, unit); if (L && L > 0) captureAdd(L); else toast(t('enterLength'), 'error'); } }} />
+            <button className="btn" data-testid="capture-add" onClick={() => { const L = parseLength(barLen, unit); if (L && L > 0) captureAdd(L); else toast(t('enterLength'), 'error'); }}>+ {t('captureAdd')}</button>
+            {cap.segs.length > 0 && <button className="btn" data-testid="capture-undo" onClick={() => { const segs = cap.segs.slice(0, -1); setCap({ ...cap, segs, heading: segs.length ? suggestHeading(segs) : 0 }); }}>↶ {t('captureUndo')}</button>}
+            {st.canClose && <button className="btn primary" data-testid="capture-close" onClick={() => captureFinish(cap.origin, cap.segs)}>✓ {t('captureClose')} ({formatLength(st.gap, unit, settings.precision)})</button>}
+            <button className="btn" data-testid="capture-cancel" onClick={() => { setCap(null); setBarLen(''); }}>✕ {t('cancel')}</button>
+          </div>
+        );
+      })()}
       {(poly.length > 0 || wallStart || dimStart || calib.length > 0) && (
         <div className="draw-bar" data-testid="draw-bar" onPointerDown={(e) => e.stopPropagation()}>
           {(poly.length > 0 || wallStart) && <>

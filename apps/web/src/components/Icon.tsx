@@ -3,7 +3,7 @@ export type IconName =
   | 'home' | 'plan' | 'library' | 'reports' | 'estimates' | 'team' | 'settings'
   | 'select' | 'pan' | 'room' | 'wall' | 'railing' | 'corner' | 'door' | 'window' | 'opening'
   | 'dimension' | 'ceiling' | 'furniture' | 'note' | 'eraser' | 'more'
-  | 'roomExact' | 'import' | 'layers' | 'undo' | 'redo' | 'share' | 'export' | 'ruler' | 'back' | 'split' | 'plus' | 'minus' | 'close' | 'info' | 'lock' | 'unlock' | 'camera' | 'openWall' | 'cabinet';
+  | 'roomExact' | 'import' | 'layers' | 'undo' | 'redo' | 'share' | 'export' | 'ruler' | 'back' | 'split' | 'plus' | 'minus' | 'close' | 'info' | 'lock' | 'unlock' | 'camera' | 'openWall' | 'cabinet' | 'tape';
 
 const P: Record<IconName, string> = {
   home: 'M3.5 11.2 12 4l8.5 7.2M5.8 10v9.5h12.4V10',
@@ -19,6 +19,7 @@ const P: Record<IconName, string> = {
   wall: 'M3.2 9.8h17.6v4.4H3.2z',
   railing: 'M2.6 8.6h18.8M5.2 8.6v9M9.7 8.6v9M14.3 8.6v9M18.8 8.6v9',
   openWall: 'M3.2 9.8h5.4v4.4H3.2zM15.4 9.8h5.4v4.4h-5.4M10.4 12h1.2M12.8 12H14',
+  tape: 'M3.4 6.2h17.2v11.6H3.4zM3.4 13.4h17.2M6.4 13.4v4.4M10.4 13.4v4.4M14.4 13.4v4.4M18.4 13.4v4.4',
   cabinet: 'M4 3.6h16v16.8H4zM12 3.6v16.8M9.4 10.4v3.2M14.6 10.4v3.2',
   camera: 'M3.4 8.4h3.4l1.6-2.4h7.2l1.6 2.4h3.4v10.2H3.4zM12 16.6a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z',
   lock: 'M6 11h12v9H6zM8.4 11V7.8a3.6 3.6 0 0 1 7.2 0V11M12 14.4v2.6',

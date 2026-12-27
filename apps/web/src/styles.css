@@ -113,6 +113,8 @@ table.report { border-collapse: collapse; width: 100%; margin-top: 12px; backgro
 .laser-pop { position: fixed; width: min(330px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; z-index: 60; }
 .laser-pop h4 { margin: 0 0 4px; } .laser-pop p { margin: 6px 0; }
 .laser-pop #laser-aim, .laser-pop [data-testid="laser-aim"] { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.capture-bar .cap-n { font-weight: 600; opacity: .8; padding-inline-end: 4px; }
+.capture-bar { flex-wrap: wrap; max-width: calc(100% - 24px); }
 .walk-opts { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; z-index: 3; }
 .walk-opts input[type=range] { width: 110px; }
 .hint-text ul.tight { margin: 4px 0 0; padding-inline-start: 18px; }

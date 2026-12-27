@@ -43,6 +43,14 @@ a drawn partition is still deleted outright, and the open state survives a save/
 E2E (1): two rooms sharing a wall → eraser on it → still two rooms, 7 walls, kind `open` → Living stays 14.00 m², Kitchen 10.50 m², passage 3.35 m → 3D part count drops →
 the wall panel shows Open with its hint, *Put the wall back* closes it, and *Remove this wall (open space)* opens it again from the panel with both rooms intact → survives a reload.
 
+## Room capture — wall by wall (6 unit + 3 E2E)
+Unit (6): headings point where the arrows do and wrap correctly · each wall adds a corner in its own direction · the walk reports the gap back to the start, when it is closed and what the closing wall would be ·
+a measured walk becomes the room it describes (4.00 × 3.00 → 12.00 m², three walls → a closed quadrilateral) · a single wall and a there-and-back pair are refused with a reason ·
+the next heading carries on turning the same way, clockwise or anticlockwise, and offers a turn again after a straight-on wall.
+E2E (3): walk 4.18 / 3.35 / 4.18 / 3.35 with the arrows — the second direction is offered on its own — and the room closes itself at 14.00 m², one undo removing it ·
+three walls, one taken back and replaced, then **Close room** works out the fourth side (15.00 m²), and a second room is walked from its own corner ·
+with the GLM mock connected, four readings alone build a 10.08 m² room.
+
 ## Kitchen designer (6 unit + 1 E2E)
 Unit (6): a straight kitchen fills a 4.00 m wall with standard carcases, a worktop at 0.90 m and wall units, everything inside the room and nothing overlapping ·
 every requested appliance is built in, the sink let into the worktop at 0.70 m, the hob on it and the hood over it ·
