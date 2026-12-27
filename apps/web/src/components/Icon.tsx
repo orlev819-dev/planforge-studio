@@ -3,7 +3,8 @@ export type IconName =
   | 'home' | 'plan' | 'library' | 'reports' | 'estimates' | 'team' | 'settings'
   | 'select' | 'pan' | 'room' | 'wall' | 'railing' | 'corner' | 'door' | 'window' | 'opening'
   | 'dimension' | 'ceiling' | 'furniture' | 'note' | 'eraser' | 'more'
-  | 'roomExact' | 'import' | 'layers' | 'undo' | 'redo' | 'share' | 'export' | 'ruler' | 'back' | 'split' | 'plus' | 'minus' | 'close' | 'info' | 'lock' | 'unlock' | 'camera' | 'openWall' | 'cabinet' | 'tape';
+  | 'roomExact' | 'import' | 'layers' | 'undo' | 'redo' | 'share' | 'export' | 'ruler' | 'back' | 'split' | 'plus' | 'minus' | 'close' | 'info' | 'lock' | 'unlock' | 'camera' | 'openWall' | 'cabinet' | 'tape'
+  | 'search' | 'calendar' | 'stack' | 'areaSq' | 'gridView' | 'listView' | 'check' | 'folder' | 'bin' | 'pencil' | 'copy' | 'archiveBox' | 'play' | 'bolt' | 'filter' | 'sort' | 'chevron' | 'house';
 
 const P: Record<IconName, string> = {
   home: 'M3.5 11.2 12 4l8.5 7.2M5.8 10v9.5h12.4V10',
@@ -47,6 +48,24 @@ const P: Record<IconName, string> = {
   plus: 'M12 6v12M6 12h12',
   minus: 'M6 12h12',
   close: 'M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6',
+  search: 'M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6ZM15.8 15.8 20.4 20.4',
+  calendar: 'M4.4 6.6h15.2v13.8H4.4zM4.4 10.8h15.2M8.6 3.6v4M15.4 3.6v4',
+  stack: 'M12 3.4 20.6 8 12 12.6 3.4 8zM3.4 12.4 12 17l8.6-4.6M3.4 16.4 12 21l8.6-4.6',
+  areaSq: 'M4.4 4.4h15.2v15.2H4.4zM8.4 15.6 15.6 8.4M15.6 12.4V8.4h-4',
+  gridView: 'M4.2 4.2h6.2v6.2H4.2zM13.6 4.2h6.2v6.2h-6.2zM4.2 13.6h6.2v6.2H4.2zM13.6 13.6h6.2v6.2h-6.2z',
+  listView: 'M4 6.6h16M4 12h16M4 17.4h16',
+  check: 'M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM8.3 12.1l2.6 2.6 4.8-5.4',
+  folder: 'M3.6 6.4h5.6l2 2.4h9.2v11H3.6zM3.6 10.8h16.8',
+  bin: 'M4.6 6.8h14.8M9.4 6.8V4.4h5.2v2.4M6.6 6.8l1 13h8.8l1-13M10.4 10.4v6M13.6 10.4v6',
+  pencil: 'M4 20.2l4.2-1.1 9.9-9.9-3.1-3.1-9.9 9.9zM14.3 5.4l3.1 3.1',
+  copy: 'M8.4 8.4h11.2v11.2H8.4zM15.6 8.4V4.4H4.4v11.2h4',
+  archiveBox: 'M3.6 4.6h16.8v4H3.6zM5.2 8.6v10.8h13.6V8.6M9.6 12.6h4.8',
+  play: 'M8.4 5.6 18 12l-9.6 6.4z',
+  bolt: 'M13.4 3.4 5.8 13.2h5.2l-.8 7.4 7.8-9.8h-5.4z',
+  filter: 'M3.8 5.4h16.4l-6.4 7.4v6.4l-3.6-2v-4.4z',
+  sort: 'M7 4.6v14.8M7 19.4 3.8 16M17 19.4V4.6M17 4.6 20.2 8',
+  chevron: 'M9.4 5.4 16 12l-6.6 6.6',
+  house: 'M3.5 11.2 12 4l8.5 7.2M5.8 10v9.5h12.4V10M10 19.5v-5.2h4v5.2',
   info: 'M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM12 11v5.2M12 7.9h.1',
 };
 

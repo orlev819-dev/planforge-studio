@@ -48,7 +48,14 @@ export function App() {
   return (
     <div className="app">
       <nav className="nav" aria-label="main">
-        <div className="brand" title="PlanForge Studio"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M3 3h12v6h6v12H3z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9 3v8H3M15 15h6" stroke="currentColor" strokeWidth="2" /></svg><span>PlanForge</span></div>
+        <div className="brand" title="PlanForge Studio">
+          <span className="brand-mark" aria-hidden>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M5 4.6h9l5 5v9.8H5z" /><path d="M14 4.6v5h5M9 13.2h6M9 16.4h4" />
+            </svg>
+          </span>
+          <span>PlanForge</span>
+        </div>
         {NAV.map((n) => {
           const active = n.route === route.page;
           const disabled = !n.ready || (n.route === 'editor' && !project);
@@ -60,6 +67,17 @@ export function App() {
             </button>
           );
         })}
+        <div className="grow" />
+        <div className="nav-foot" aria-hidden>
+          <svg className="nav-art" viewBox="0 0 220 140" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M24 76 110 22l86 54" /><path d="M44 68v52h132V68" /><path d="M26 120h168" />
+            <path d="M98 120V94h24v26" />
+            <path d="M60 84h28v22H60zM74 84v22M60 95h28" /><path d="M134 84h24v22h-24zM146 84v22" />
+            <path d="M196 120v-20" strokeOpacity=".55" /><circle cx="196" cy="88" r="12" strokeOpacity=".55" />
+            <path d="M32 120v-14" strokeOpacity=".55" /><circle cx="32" cy="96" r="10" strokeOpacity=".55" />
+          </svg>
+          <div className="nav-tag"><span>{t('tagline')}</span><i /></div>
+        </div>
       </nav>
       <main className="main">
         {route.page === 'dashboard' && <Dashboard />}

@@ -152,7 +152,7 @@ test.describe('iPad landscape (1180×820)', () => {
     await page.mouse.move(b.x + b.width / 2 - 200, b.y + b.height / 2, { steps: 6 });
     await page.mouse.up();
     const after = (await page.getByTestId('plan-canvas').boundingBox())!.width;
-    expect(after).toBeLessThan(before - 150);
+    expect(after).toBeLessThan(before * 0.55);   // 50% of the stage before the drag, the 20% clamp after it
   });
 
   test('properties panel is docked; home-screen icons are served', async ({ page }) => {

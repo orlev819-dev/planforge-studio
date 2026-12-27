@@ -54,8 +54,8 @@ export function Inspector() {
           </span>
         </label>
         <div className="stats">
-          <Stat label={t('grossArea')} value={A(m.grossArea)} testId="room-area" />
-          <Stat label={t('netArea')} value={A(m.netArea)} testId="room-net-area" />
+          <Stat label={t('grossArea')} value={A(m.grossArea)} testId="room-area" icon="areaSq" tint="blue" />
+          <Stat label={t('netArea')} value={A(m.netArea)} testId="room-net-area" icon="room" tint="violet" />
           <Stat label={t('perimeter')} value={L(m.perimeter)} />
           <Stat label={t('volume')} value={formatVolume(m.volume, unit, prec)} />
           <Stat label={t('wallArea')} value={A(m.wallArea)} />
@@ -362,9 +362,9 @@ function FloorPanel({ floor }: { floor: Floor }) {
       <LengthField label={t('defaultHeight')} value={floor.defaultHeight} unit={unit} onCommit={(v) => v && editProject('Default height', (p) => updateFloorProps(p, floor.id, { defaultHeight: v }))} />
       <LengthField label={t('wallThickness')} value={floor.defaultWallThickness} unit={unit} onCommit={(v) => v && editProject('Default thickness', (p) => updateFloorProps(p, floor.id, { defaultWallThickness: v }))} />
       <div className="stats">
-        <Stat label={t('grossArea')} value={formatArea(fm.grossArea, unit, prec)} testId="floor-area" />
-        <Stat label={t('netArea')} value={formatArea(fm.netArea, unit, prec)} />
-        <Stat label={t('roomsList')} value={String(fm.rooms.length)} />
+        <Stat label={t('grossArea')} value={formatArea(fm.grossArea, unit, prec)} testId="floor-area" icon="areaSq" tint="blue" />
+        <Stat label={t('netArea')} value={formatArea(fm.netArea, unit, prec)} icon="room" tint="violet" />
+        <Stat label={t('roomsList')} value={String(fm.rooms.length)} icon="stack" tint="green" />
       </div>
       {ref && (
         <details className="sub" open>

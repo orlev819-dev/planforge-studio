@@ -141,3 +141,10 @@ version-history UI, large-plan performance. No server, sync or authorization tes
 Unit (1): the export SVG still carries its paper size in millimetres at the drawing scale, the dashboard preview carries none and scales to its box instead, and both describe the same drawing (identical viewBox).
 E2E (1): a project with a room plus a stray wall → back to the dashboard → the preview stays inside the card (≤ 170 px tall, card ≤ 420 px wide) and the title, area and buttons sit below it, not under it.
 Without the fix the same test measures a 272 px image in a 160 px box — the overlap in the report.
+
+## Interface shell (4 E2E)
+The dashboard counters are the real figures and follow the data: two projects → 2 / 2 / 26.00 m², archiving one → 1 active and Archived (1) ·
+the card's status badge and the "start your next project" block are there, and the preview sits beside the card body, not over it ·
+grid and list views change the row height and the choice survives a reload ·
+the side rail shows its labels at 1440 and collapses to icons (still reachable) at 900 ·
+on a 1180 × 820 iPad every top-bar control, Export included, is inside the screen and the whole tool rail fits without scrolling.

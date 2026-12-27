@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import type { LengthUnit } from '../../../../packages/shared-types/src/index';
 import { parseLength, toUnit } from '../../../../packages/geometry/src/index';
 import { toast } from '../store';
@@ -108,8 +108,13 @@ export function Check({ label, checked, onChange, testId }: { label: string; che
   return <label className="check"><input data-testid={testId} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
 }
 
-export function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
-  return <div className="stat"><span>{label}</span><b data-testid={testId}>{value}</b></div>;
+export function Stat({ label, value, testId, icon, tint }: { label: string; value: string; testId?: string; icon?: IconName; tint?: 'blue' | 'green' | 'violet' }) {
+  return (
+    <div className={`stat ${tint ?? ''}`}>
+      <span>{icon && <i className="si"><Icon name={icon} size={15} /></i>}{label}</span>
+      <b data-testid={testId}>{value}</b>
+    </div>
+  );
 }
 
 export function Modal({ title, onClose, children, footer, testId }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; testId?: string }) {

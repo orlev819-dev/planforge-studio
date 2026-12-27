@@ -30,17 +30,18 @@ test('the plan preview fits its card, whatever is on the plan', async ({ page })
 
   const cb = (await card.boundingBox())!;
   const ib = (await img.boundingBox())!;
-  // the preview sits inside the card, not over its title and buttons
-  expect(ib.x).toBeGreaterThanOrEqual(cb.x - 1);
-  expect(ib.y).toBeGreaterThanOrEqual(cb.y - 1);
-  expect(ib.x + ib.width).toBeLessThanOrEqual(cb.x + cb.width + 1);
-  expect(ib.y + ib.height).toBeLessThanOrEqual(cb.y + cb.height + 1);
-  expect(ib.height).toBeLessThanOrEqual(170);
-
-  // and the card itself is a normal card, not stretched by the drawing
-  expect(cb.width).toBeLessThanOrEqual(420);
-  const body = card.locator('.card-body');
-  const bb = (await body.boundingBox())!;
-  expect(bb.y).toBeGreaterThanOrEqual(ib.y + ib.height - 1);   // the text is below the preview
+  const tb = (await card.locator('.thumb').boundingBox())!;
+  // the preview sits inside its own box, not over the title and buttons
+  expect(ib.x).toBeGreaterThanOrEqual(tb.x - 1);
+  expect(ib.y).toBeGreaterThanOrEqual(tb.y - 1);
+  expect(ib.x + ib.width).toBeLessThanOrEqual(tb.x + tb.width + 1);
+  expect(ib.y + ib.height).toBeLessThanOrEqual(tb.y + tb.height + 1);
+  // the box itself is a card-sized box, not one stretched to the drawing's paper size
+  expect(tb.height).toBeLessThanOrEqual(cb.height + 1);
+  expect(cb.width).toBeLessThanOrEqual(900);
+  expect(cb.height).toBeLessThanOrEqual(520);
+  // and the card body sits beside the preview, clear of it
+  const bb = (await card.locator('.card-body').boundingBox())!;
+  expect(bb.x).toBeGreaterThanOrEqual(tb.x + tb.width - 1);
   await expect(card.getByTestId('open-project')).toBeVisible();
 });

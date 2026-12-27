@@ -97,9 +97,9 @@ export function Editor() {
         </div>
         <div className="grow" />
         <LaserButton />
-        <button className="btn sm hide-touch" onClick={() => setDialog('versions')}>{t('versions')}</button>
+        <button className="btn sm hide-touch" onClick={() => setDialog('versions')} title={t('versions')}><Icon name="undo" size={18} /> <span className="lbl">{t('versions')}</span></button>
         <button className="btn sm" onClick={() => setDialog('share')}><Icon name="share" size={18} /> <span className="lbl">{t('share')}</span></button>
-        <button className="btn sm primary" data-testid="export-open" onClick={() => setDialog('export')}><Icon name="export" size={18} /> {t('export')}</button>
+        <button className="btn sm primary" data-testid="export-open" onClick={() => setDialog('export')} title={t('export')}><Icon name="export" size={18} /> <span className="lbl">{t('export')}</span></button>
         <button className={`btn sm drawer-toggle ${drawerOpen ? 'on' : ''}`} data-testid="drawer-toggle" onClick={() => setDrawerOpen(!drawerOpen)} aria-expanded={drawerOpen}><Icon name="layers" size={18} /> {t('inspector')}</button>
       </div>
       <div className={`editor-main ${drawerOpen ? 'drawer-open' : ''}`}>
