@@ -163,3 +163,10 @@ Unit (3): the exported picture carries every line in its place, both arrow heads
 it scales with the picture (bigger type on a bigger export, the same place on the photo) and, with no scale set, keeps the drawing but invents no lengths ·
 the file is named after the photo, in Hebrew too, with the characters a filesystem refuses replaced and an empty name falling back to photo.jpg.
 E2E (1): a measured line and a note, then **Save image** → a real JPEG of the whole photo named "Kitchen wall.jpg" (no share sheet in this browser, so it arrives as a download), and the same from the photo's panel without opening the measuring view.
+
+## Floors as named drawings (4 unit + 3 E2E)
+Unit (4): renaming a floor leaves its drawing and the other floors alone · reordering moves a floor up or down with everything on it, does nothing off the ends and reports an unknown floor ·
+adding, duplicating (a copy of the drawing with ids of its own) and removing floors, with the last floor refused · two floors can share one level, and a floor can sit below ground.
+E2E (3): renaming from the floor bar — the new name shows in the bar and survives a reload, and the room drawn on that floor is untouched ·
+three named drawings in one project: each keeps its own rooms, Plumbing is moved up the list with its drawing, two of them are set to the same level, and one is removed ·
+a floor is duplicated with its drawing under its own ids, and with one floor left the remove button is disabled.

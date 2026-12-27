@@ -20,7 +20,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, partial or manually veri
 |---|---|---|
 | Projects | create, rename, duplicate, archive/unarchive, delete to trash, restore, delete forever, search, date filter, sort, address/description, autosave, plan previews scaled to fit their card, area/floors/status on cards, grid or list view (remembered), live counters for projects / active / total area | ✅ |
 | Projects | cover images, folders/organisation, sharing | ❌ (sharing = JSON export only) |
-| Floors | add, duplicate, delete, rename, elevation, default height/thickness | ✅ |
+| Floors | a Floors window off the floor bar: rename, set the height it sits at, reorder, duplicate, remove; two floors may share one level, so a project can hold several named drawings of the same storey; plus default height/thickness per floor | ✅ |
 | 2D canvas | wheel/pinch zoom, pan, selection, multi-select (shift + marquee), drag, rotate, resize handles, shortcuts, context menu, copy/paste/duplicate, delete, undo/redo, grid, rulers, layer visibility | ✅ |
 | Snapping | grid (adaptive), corner, midpoint, on-wall, alignment guides, 45° angle | ✅ |
 | Rooms | rectangle, freeform polygon, L/irregular/angled, connected (shared walls, T-junctions), exact-dimension dialog, attach to side | ✅ |

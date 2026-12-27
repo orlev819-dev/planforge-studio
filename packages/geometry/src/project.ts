@@ -42,6 +42,21 @@ export function updateFloorProps(p: Project, floorId: ID, patch: Partial<Pick<Fl
   return { ...p, floors: p.floors.map((f) => (f.id === floorId ? { ...f, ...patch } : f)) };
 }
 
+/**
+ * Move a floor up or down the stack. The order is how the floors are listed and switched between;
+ * it does not touch their elevations, which are a separate property.
+ */
+export function moveFloor(p: Project, floorId: ID, delta: number): Project {
+  const i = p.floors.findIndex((f) => f.id === floorId);
+  if (i < 0) throw new GeometryError('missing', 'Floor not found');
+  const j = i + delta;
+  if (j < 0 || j >= p.floors.length || delta === 0) return p;
+  const floors = [...p.floors];
+  const [f] = floors.splice(i, 1);
+  floors.splice(j, 0, f!);
+  return { ...p, floors };
+}
+
 export function replaceFloor(p: Project, floor: Floor): Project {
   return { ...p, floors: p.floors.map((f) => (f.id === floor.id ? floor : f)) };
 }
