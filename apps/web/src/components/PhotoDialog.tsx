@@ -6,6 +6,7 @@ import { useT } from '../i18n';
 import { Modal } from './fields';
 import { Icon } from './Icon';
 import { registerLaserField, armLaserField, useArmedField } from '../laser';
+import { savePhotoImage } from '../photoImage';
 
 type MarkTool = 'select' | 'measure' | 'arrow' | 'note';
 const COLORS = ['#e03131', '#2f9e44', '#1971c2', '#f08c00', '#111111'];
@@ -33,6 +34,19 @@ export function PhotoDialog({ id, onClose }: { id: ID; onClose: () => void }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const lenRef = useRef<HTMLInputElement | null>(null);
   const armed = useArmedField();
+  const [saving, setSaving] = useState(false);
+
+  /** the photo with its marks burnt in: the share sheet on a phone or tablet, a download elsewhere */
+  async function saveImage() {
+    if (!ph) return;
+    setSaving(true);
+    try {
+      const how = await savePhotoImage(ph, (m) => formatLength(m, unit, prec));
+      toast(how === 'shared' ? t('savedToShare') : t('savedImage'));
+    } catch (e) {
+      toast(`${t('saveImageFailed')} — ${(e as Error).message}`, 'error');
+    } finally { setSaving(false); }
+  }
 
   const selMark = ph?.marks?.find((m) => m.id === sel) ?? null;
   const fieldKey = `photo-${id}`;
@@ -113,7 +127,10 @@ export function PhotoDialog({ id, onClose }: { id: ID; onClose: () => void }) {
 
   return (
     <Modal title={`${t('photo')}: ${ph.name}`} onClose={onClose} testId="photo-dialog" wide
-      footer={<button className="btn primary" data-testid="photo-done" onClick={onClose}>{t('close')}</button>}>
+      footer={<>
+        <button className="btn" data-testid="photo-save-image" disabled={saving} onClick={saveImage}><Icon name="export" size={18} /> {t('saveImage')}</button>
+        <button className="btn primary" data-testid="photo-done" onClick={onClose}>{t('close')}</button>
+      </>}>
       <div className="photo-tools">
         <div className="seg">
           {tools.map((x) => (
@@ -210,6 +227,7 @@ export function PhotoDialog({ id, onClose }: { id: ID; onClose: () => void }) {
         {ph.scale != null && <button className="btn sm" data-testid="photo-scale-clear" onClick={() => editFloor('Clear photo scale', (f) => clearPhotoScale(f, id))}>{t('clearScale')}</button>}
       </div>
       <p className="hint-text">{t('photoMeasureHint')}</p>
+      <p className="hint-text">{t('saveImageHint')}</p>
       {ph.scale != null && (ph.marks ?? []).some((m) => m.kind === 'measure' && m.length == null) && <p className="hint-text">{t('photoApproxHint')}</p>}
       {!!(ph.marks ?? []).length && <p className="hint-text" data-testid="photo-mark-count">{t('marks')}: {ph.marks.length} · {t('measured')}: {ph.marks.filter((m) => m.length != null).length}</p>}
       <span hidden data-testid="photo-span">{selMark ? markSpan(ph, selMark).toFixed(4) : ''}</span>

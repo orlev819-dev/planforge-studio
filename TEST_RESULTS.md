@@ -157,3 +157,9 @@ clearing the scale keeps the marks and drops every length · pins and marks surv
 E2E (4): a photo taken on a wall is pinned to it, and dragging the wall a metre takes the pin along · a photo taken inside a room is a free pin, then pinned to the room by tapping it, then to a wall, then freed ·
 drawing a 60 cm line sets the scale (1.2 m across the photo), the next line reads ≈ 0.30 m, a note and an arrow are added, and all four marks survive closing the photo and reloading ·
 clearing the scale leaves the drawing with no lengths, and a mark is tapped and deleted.
+
+## Saving a photo with its measurements (3 unit + 1 E2E)
+Unit (3): the exported picture carries every line in its place, both arrow heads on a measurement and one on an arrow, the measured length, the estimated one marked ≈, and the note — the arrow gets no label ·
+it scales with the picture (bigger type on a bigger export, the same place on the photo) and, with no scale set, keeps the drawing but invents no lengths ·
+the file is named after the photo, in Hebrew too, with the characters a filesystem refuses replaced and an empty name falling back to photo.jpg.
+E2E (1): a measured line and a note, then **Save image** → a real JPEG of the whole photo named "Kitchen wall.jpg" (no share sheet in this browser, so it arrives as a download), and the same from the photo's panel without opening the measuring view.

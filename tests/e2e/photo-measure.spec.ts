@@ -174,3 +174,39 @@ test('clearing the scale leaves the drawing but no estimated lengths', async ({ 
   await page.getByTestId('photo-mark-delete').click();
   expect((await photoNow(page)).marks).toHaveLength(0);
 });
+
+test('the photo can be saved as a picture with the measurements drawn on it', async ({ page }) => {
+  await plan(page, 'Save image');
+  await shoot(page, { x: 2, y: 1.5 });
+  await page.getByTestId('photo-name').fill('Kitchen wall');
+  await page.getByTestId('photo-name').blur();
+  await page.getByTestId('photo-open').click();
+
+  const b = (await page.getByTestId('photo-canvas').locator('img').boundingBox())!;
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.7); await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.7, { steps: 10 }); await page.mouse.up();
+  await page.getByTestId('photo-length-input').fill('1.8');
+  await page.getByTestId('photo-length-input').press('Enter');
+  await page.getByTestId('photo-tool-note').click();
+  await page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.3);
+  await page.getByTestId('photo-mark-text').fill('hole for fan');
+
+  // no share sheet in this browser, so it comes back as a download
+  const [dl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('photo-save-image').click(),
+  ]);
+  expect(dl.suggestedFilename()).toBe('Kitchen wall.jpg');
+  const path = await dl.path();
+  const buf = await (await import('node:fs/promises')).readFile(path!);
+  expect(buf.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));   // a real JPEG
+  expect(buf.length).toBeGreaterThan(8000);                              // the picture itself, not a stub
+
+  // the same button is on the photo's panel, without opening the measuring view
+  await page.getByTestId('photo-done').click();
+  const [dl2] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('photo-save-image-panel').click(),
+  ]);
+  expect(dl2.suggestedFilename()).toBe('Kitchen wall.jpg');
+});

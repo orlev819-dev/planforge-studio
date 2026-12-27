@@ -10,6 +10,7 @@ import { useT } from '../i18n';
 import { materialColor } from '../../../../packages/renderer-3d/src/mesh';
 import { catalogById } from '../../../../packages/shared-types/src/catalog';
 import { Icon } from './Icon';
+import { savePhotoImage } from '../photoImage';
 import { LengthField, NumberField, TextField, SelectField, Check, Stat, MATERIALS } from './fields';
 import { CameraDialog } from './CameraDialog';
 import { KitchenDialog } from './KitchenDialog';
@@ -298,6 +299,11 @@ export function Inspector() {
         <TextField label={t('name')} value={ph.name} testId="photo-name" onCommit={(v) => editFloor('Rename photo', (f) => updatePhoto(f, id, { name: v }))} />
         <TextField label={t('photoNote')} value={ph.note} multiline testId="photo-note" onCommit={(v) => editFloor('Photo note', (f) => updatePhoto(f, id, { note: v }))} />
         <PhotoPin id={id} />
+        <button className="btn" data-testid="photo-save-image-panel" onClick={() => {
+          savePhotoImage(ph, (m) => formatLength(m, unit, prec))
+            .then((how) => toast(how === 'shared' ? t('savedToShare') : t('savedImage')))
+            .catch((e) => toast(`${t('saveImageFailed')} — ${(e as Error).message}`, 'error'));
+        }}><Icon name="export" size={16} /> {t('saveImage')}</button>
         {ph.takenAt && <div className="hint-text">{new Date(ph.takenAt).toLocaleString()}</div>}
         <button className="btn danger" onClick={() => { editFloor('Delete photo', (f) => deleteEntity(f, id)); select([]); }}>{t('delete')}</button>
       </Panel>
