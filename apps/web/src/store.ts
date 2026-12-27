@@ -37,6 +37,10 @@ export interface State {
   openingDefaults: { door: number; window: number; opening: number };
   cursor: { x: number; y: number } | null;
   zoom: number;
+  /** a photo waiting to be pinned: the next wall / opening / room tapped becomes its anchor */
+  pinPhoto: ID | null;
+  /** the photo open in the measuring view */
+  photoDialog: ID | null;
 }
 
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('planforge.prefs') ?? '{}'); } catch { return {}; } })();
@@ -46,7 +50,7 @@ let state: State = {
   pendingCatalogId: null, past: [], future: [], save: 'idle', toast: null,
   lang: prefs.lang === 'he' ? 'he' : 'en', theme: prefs.theme === 'dark' ? 'dark' : 'light',
   layers: { rooms: true, walls: true, openings: true, furniture: true, ceilings: true, dimensions: true, text: true, annotations: true, reference: true },
-  openingDefaults: { door: 0.8, window: 1.2, opening: 0.9 }, cursor: null, zoom: 60,
+  openingDefaults: { door: 0.8, window: 1.2, opening: 0.9 }, cursor: null, zoom: 60, pinPhoto: null, photoDialog: null,
 };
 
 const listeners = new Set<() => void>();

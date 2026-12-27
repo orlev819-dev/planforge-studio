@@ -117,7 +117,7 @@ export function Stat({ label, value, testId, icon, tint }: { label: string; valu
   );
 }
 
-export function Modal({ title, onClose, children, footer, testId }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; testId?: string }) {
+export function Modal({ title, onClose, children, footer, testId, wide }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; testId?: string; wide?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -125,7 +125,7 @@ export function Modal({ title, onClose, children, footer, testId }: { title: str
   }, [onClose]);
   return (
     <div className="modal-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-label={title} data-testid={testId}>
+      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title} data-testid={testId}>
         <header><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="close">✕</button></header>
         <div className="modal-body">{children}</div>
         {footer && <footer>{footer}</footer>}

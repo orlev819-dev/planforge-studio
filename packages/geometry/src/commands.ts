@@ -3,7 +3,7 @@
  * (structural copy) or throws GeometryError — it never returns corrupted geometry.
  * Undo/redo is implemented in the app by keeping before/after snapshots of each command.
  */
-import type { CeilingDrop, Floor, Furniture, ID, Opening, Photo, RailingStyle, Room, Vec2, Wall, WallKind } from '../../shared-types/src/index';
+import type { CeilingDrop, Floor, Furniture, ID, Opening, Photo, PhotoAnchor, PhotoMark, RailingStyle, Room, Vec2, Wall, WallKind } from '../../shared-types/src/index';
 import { GeometryError } from '../../shared-types/src/index';
 import { add, cleanPt, dist, dot, norm, perp, projectOnSegment, rotate, samePoint, scale, sub, MERGE_TOL, clean, segmentsProperlyIntersect } from './vec';
 import { centroid, pointInPolygon, polygonsOverlap, signedArea, validatePolygon, bbox, interiorPoint } from './polygon';
@@ -937,8 +937,10 @@ export function updateCeilingDrop(prev: Floor, id: ID, patch: Partial<Omit<Ceili
 // Site photos
 // ---------------------------------------------------------------------------------------------
 
+export type NewPhoto = Pick<Photo, 'name' | 'dataUrl' | 'x' | 'y'> & Partial<Omit<Photo, 'id'>>;
+
 /** Pin a photo taken on site to a point on the plan. */
-export function addPhoto(prev: Floor, photo: Omit<Photo, 'id' | 'takenAt'> & { takenAt?: string }): { floor: Floor; id: ID } {
+export function addPhoto(prev: Floor, photo: NewPhoto): { floor: Floor; id: ID } {
   if (!photo.dataUrl) fail('photo', 'The photo is empty.');
   const f = copy(prev);
   const id = uid();
@@ -948,10 +950,154 @@ export function addPhoto(prev: Floor, photo: Omit<Photo, 'id' | 'takenAt'> & { t
     [id]: {
       ...photo, ...cleanPt(photo), id, name: photo.name || `Photo ${n}`,
       subjectId: photo.subjectId ?? null, note: photo.note ?? '',
+      anchor: photo.anchor ?? 'point', anchorT: photo.anchorT ?? 0.5,
+      aspect: photo.aspect && photo.aspect > 0 ? photo.aspect : 0.75,
+      scale: photo.scale ?? null, marks: photo.marks ?? [],
       takenAt: photo.takenAt ?? new Date().toISOString(),
     },
   };
   return { floor: f, id };
+}
+
+// --- pinning a photo to something on the plan -------------------------------------------------
+
+function photoTarget(f: Floor, anchor: PhotoAnchor, subjectId: ID | null): ID | null {
+  if (anchor === 'point') return null;
+  if (!subjectId) return fail('photo', 'Pick what the photo is pinned to.');
+  if (anchor === 'wall' && !f.walls[subjectId]) fail('missing', 'Wall not found');
+  if (anchor === 'opening' && !f.openings[subjectId]) fail('missing', 'Door or window not found');
+  if (anchor === 'room' && !f.rooms[subjectId]) fail('missing', 'Room not found');
+  return subjectId;
+}
+
+/**
+ * Pin a photo to a wall, a door/window or a room — or set it free again.
+ * The pin keeps its place: along a wall it takes the parameter nearest where it already sat.
+ */
+export function setPhotoAnchor(prev: Floor, id: ID, anchor: PhotoAnchor, subjectId: ID | null): Floor {
+  const ph = prev.photos?.[id];
+  if (!ph) fail('missing', 'Photo not found');
+  const target = photoTarget(prev, anchor, subjectId);
+  const f = copy(prev);
+  const next: Photo = { ...ph, anchor, subjectId: anchor === 'point' ? ph.subjectId : target };
+  if (anchor === 'wall' && target) {
+    const w = f.walls[target];
+    const a = f.vertices[w.a], b = f.vertices[w.b];
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    next.anchorT = len2 < 1e-12 ? 0.5 : clamp01(((ph.x - a.x) * vx + (ph.y - a.y) * vy) / len2);
+  }
+  f.photos[id] = next;
+  if (anchor !== 'point') { const p = photoPin(f, next); f.photos[id] = { ...next, x: p.x, y: p.y }; }
+  return f;
+}
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/** Where a photo's pin sits now: on its wall / door / room, or at its own point. */
+export function photoPin(f: Floor, ph: Photo): Vec2 {
+  if (ph.anchor === 'wall' && ph.subjectId && f.walls[ph.subjectId]) {
+    const w = f.walls[ph.subjectId];
+    const a = f.vertices[w.a], b = f.vertices[w.b];
+    const t = clamp01(ph.anchorT ?? 0.5);
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+  if (ph.anchor === 'opening' && ph.subjectId && f.openings[ph.subjectId]) {
+    const o = f.openings[ph.subjectId];
+    const w = f.walls[o.wallId];
+    if (w) return openingGeometry(f, o).center;   // o.t is a distance along the wall, not a fraction
+  }
+  if (ph.anchor === 'room' && ph.subjectId && f.rooms[ph.subjectId]) {
+    const pts = f.rooms[ph.subjectId].vertexIds.map((v) => f.vertices[v]);
+    const n = pts.length || 1;
+    return { x: pts.reduce((s, p) => s + p.x, 0) / n, y: pts.reduce((s, p) => s + p.y, 0) / n };
+  }
+  return { x: ph.x, y: ph.y };
+}
+
+// --- marks drawn on a photo -------------------------------------------------------------------
+
+/** Length of a mark in units of image width (the aspect ratio keeps it true on a non-square photo). */
+export function markSpan(ph: Photo, m: Pick<PhotoMark, 'a' | 'b'>): number {
+  const aspect = ph.aspect > 0 ? ph.aspect : 0.75;
+  return Math.hypot(m.b.x - m.a.x, (m.b.y - m.a.y) * aspect);
+}
+
+/**
+ * What a measurement on a photo reads.
+ * `exact` means the user measured it; otherwise it is worked out from the photo's scale,
+ * which only holds for things in the same plane as the line that set it.
+ */
+export function markLength(ph: Photo, m: PhotoMark): { metres: number | null; exact: boolean } {
+  if (m.length != null) return { metres: m.length, exact: true };
+  if (ph.scale == null || m.kind !== 'measure') return { metres: null, exact: false };
+  return { metres: markSpan(ph, m) * ph.scale, exact: false };
+}
+
+export function addPhotoMark(prev: Floor, photoId: ID, mark: Omit<PhotoMark, 'id'> & { id?: ID }): { floor: Floor; id: ID } {
+  const ph = prev.photos?.[photoId];
+  if (!ph) fail('missing', 'Photo not found');
+  const f = copy(prev);
+  const id = mark.id ?? uid();
+  const m: PhotoMark = {
+    ...mark, id,
+    a: { x: clamp01(mark.a.x), y: clamp01(mark.a.y) },
+    b: { x: clamp01(mark.b.x), y: clamp01(mark.b.y) },
+    text: mark.text ?? '', length: mark.length ?? null, color: mark.color || '#e03131',
+  };
+  if (m.kind !== 'note' && markSpan(ph, m) < 0.02) fail('photoMark', 'Draw a longer line.');
+  f.photos[photoId] = { ...ph, marks: [...(ph.marks ?? []), m] };
+  return { floor: f, id };
+}
+
+export function updatePhotoMark(prev: Floor, photoId: ID, markId: ID, patch: Partial<Omit<PhotoMark, 'id'>>): Floor {
+  const ph = prev.photos?.[photoId];
+  if (!ph) fail('missing', 'Photo not found');
+  if (!(ph.marks ?? []).some((m) => m.id === markId)) fail('missing', 'Mark not found');
+  const f = copy(prev);
+  f.photos[photoId] = { ...ph, marks: ph.marks.map((m) => (m.id === markId ? { ...m, ...patch } : m)) };
+  return f;
+}
+
+export function deletePhotoMark(prev: Floor, photoId: ID, markId: ID): Floor {
+  const ph = prev.photos?.[photoId];
+  if (!ph) fail('missing', 'Photo not found');
+  const f = copy(prev);
+  f.photos[photoId] = { ...ph, marks: (ph.marks ?? []).filter((m) => m.id !== markId) };
+  return f;
+}
+
+/**
+ * Give a line on the photo its real length. The first line measured also sets the photo's scale,
+ * so every other line on it can be read off approximately.
+ */
+export function setPhotoMarkLength(prev: Floor, photoId: ID, markId: ID, metres: number | null): Floor {
+  const ph = prev.photos?.[photoId];
+  if (!ph) fail('missing', 'Photo not found');
+  const m = (ph.marks ?? []).find((x) => x.id === markId);
+  if (!m) return fail('missing', 'Mark not found');
+  if (m.kind !== 'measure') fail('photoMark', 'Only a measurement line carries a length.');
+  if (metres != null && !(metres > 0)) fail('photoMark', 'Enter a length greater than zero.');
+  const span = markSpan(ph, m);
+  const f = copy(prev);
+  const marks = ph.marks.map((x) => (x.id === markId ? { ...x, length: metres } : x));
+  const measured = marks.filter((x) => x.kind === 'measure' && x.length != null);
+  // the scale follows the measured lines: set by the first, dropped when the last one goes
+  let scale = ph.scale;
+  if (metres != null && span > 1e-6) scale = metres / span;
+  else if (!measured.length) scale = null;
+  else { const first = measured[0]!; scale = first.length! / markSpan(ph, first); }
+  f.photos[photoId] = { ...ph, marks, scale };
+  return f;
+}
+
+/** Clear a photo's scale, so only the lines the user measured show a length. */
+export function clearPhotoScale(prev: Floor, photoId: ID): Floor {
+  const ph = prev.photos?.[photoId];
+  if (!ph) fail('missing', 'Photo not found');
+  const f = copy(prev);
+  f.photos[photoId] = { ...ph, scale: null, marks: (ph.marks ?? []).map((m) => ({ ...m, length: null })) };
+  return f;
 }
 
 export function updatePhoto(prev: Floor, id: ID, patch: Partial<Omit<Photo, 'id'>>): Floor {

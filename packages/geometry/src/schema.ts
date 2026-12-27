@@ -18,6 +18,14 @@ export const FloorSchema = z.object({
   photos: z.record(z.string(), z.object({
     id, name: z.string(), dataUrl: z.string().min(1), x: z.number().finite(), y: z.number().finite(),
     subjectId: id.nullable().default(null), note: z.string().default(''), takenAt: z.string().default(''),
+    anchor: z.enum(['point', 'wall', 'opening', 'room']).default('point'),
+    anchorT: z.number().min(0).max(1).default(0.5),
+    aspect: z.number().positive().default(0.75),
+    scale: z.number().positive().nullable().default(null),
+    marks: z.array(z.object({
+      id, kind: z.enum(['measure', 'arrow', 'note']), a: vec, b: vec,
+      text: z.string().default(''), length: z.number().positive().nullable().default(null), color: z.string().default('#e03131'),
+    })).default([]),
   })).default({}),
   rooms: z.record(z.string(), z.object({
     id, name: z.string(), vertexIds: z.array(id).min(3), height: z.number().positive(),
@@ -51,7 +59,8 @@ export const ProjectSchema = z.object({
   settings: z.object({ unit: z.enum(['mm', 'cm', 'm', 'ft-in']), precision: z.number().int().min(0).max(4), showGrid: z.boolean(), snap: z.boolean(), measure: z.enum(['centerline', 'interior']).default('centerline') }),
   floors: z.array(FloorSchema).min(1),
   assets: z.record(z.string(), z.object({
-    id, name: z.string(), format: z.enum(['obj', 'stl']), triangles: z.number().int().positive(),
+    id, name: z.string(), format: z.enum(['obj', 'stl', 'glb']), triangles: z.number().int().positive(),
+    groups: z.array(z.object({ name: z.string(), start: z.number().int().min(0), count: z.number().int().min(0), color: z.string() })).optional(),
     size: z.object({ x: z.number().positive(), y: z.number().positive(), z: z.number().positive() }),
     hull: z.array(vec), color: z.string(), data: z.string(),
   })).default({}),
@@ -64,7 +73,10 @@ export function migrateProject(p: Project): Project {
     floors: p.floors.map((f) => ({
       ...f,
       ceilingDrops: f.ceilingDrops ?? {},
-      photos: f.photos ?? {},
+      photos: Object.fromEntries(Object.entries(f.photos ?? {}).map(([k, ph]) => [k, {
+        ...ph, anchor: ph.anchor ?? 'point', anchorT: ph.anchorT ?? 0.5, aspect: ph.aspect || 0.75,
+        scale: ph.scale ?? null, marks: ph.marks ?? [],
+      }])),
       walls: Object.fromEntries(Object.entries(f.walls).map(([k, w]) => [k, { ...w, kind: w.kind ?? 'solid', railingStyle: w.railingStyle ?? 'bars', locked: w.locked ?? false }])),
     })),
   };

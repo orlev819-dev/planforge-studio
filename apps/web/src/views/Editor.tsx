@@ -8,6 +8,7 @@ import { Inspector } from '../components/Inspector';
 import { LibraryPanel } from '../components/LibraryPanel';
 import { ExportDialog } from '../components/ExportDialog';
 import { RoomDialog } from '../components/RoomDialog';
+import { PhotoDialog } from '../components/PhotoDialog';
 import { ImportDialog } from '../components/ImportDialog';
 import { LaserButton } from '../components/LaserButton';
 import { Modal, download, safeName } from '../components/fields';
@@ -68,6 +69,7 @@ export function Editor() {
   const [calib, setCalib] = useState<{ a: Vec2; b: Vec2 } | null>(null);
 
   const selection = useStore((s) => s.selection);
+  const photoDialog = useStore((s) => s.photoDialog);
   useEffect(() => { if (tool === 'furniture') { setSide('library'); setDrawerOpen(true); } }, [tool]);
   // after placing / picking something, show its properties
   useEffect(() => { if (selection.length && tool !== 'furniture') { setSide('props'); setDrawerOpen(true); } else if (!selection.length && tool !== 'furniture') setDrawerOpen(false); }, [selection]); // eslint-disable-line
@@ -151,6 +153,7 @@ export function Editor() {
         </aside>
       </div>
       <StatusBar />
+      {photoDialog && <PhotoDialog id={photoDialog} onClose={() => setState({ photoDialog: null })} />}
       {dialog === 'export' && <ExportDialog onClose={() => setDialog(null)} />}
       {dialog === 'room' && <RoomDialog onClose={() => setDialog(null)} />}
       {dialog === 'import' && <ImportDialog onClose={() => setDialog(null)} />}

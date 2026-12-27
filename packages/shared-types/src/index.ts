@@ -94,18 +94,47 @@ export interface Annotation { id: ID; x: number; y: number; text: string }
 /** Lowered ceiling / soffit / bulkhead: a rectangular zone where the ceiling is at `height` above the floor. */
 export interface CeilingDrop { id: ID; name: string; x: number; y: number; width: number; depth: number; rotation: number; height: number }
 
+/** What a photo's pin is tied to. 'point' is a free pin at (x, y); the others follow their subject. */
+export type PhotoAnchor = 'point' | 'wall' | 'opening' | 'room';
+
+export type PhotoMarkKind = 'measure' | 'arrow' | 'note';
+
+/** Something drawn on top of a photo. Coordinates are fractions of the image (0..1), so they survive any resize. */
+export interface PhotoMark {
+  id: ID;
+  kind: PhotoMarkKind;
+  /** start point, and for a note the corner its text box hangs from */
+  a: Vec2;
+  /** end point; for a note, where its leader points (equal to `a` when there is no leader) */
+  b: Vec2;
+  text: string;
+  /** a measured length in metres: typed in, or taken from the laser. null = derived from the photo's scale */
+  length: number | null;
+  color: string;
+}
+
 /** A site photo taken with the device camera (or picked from the library), pinned to the plan. */
 export interface Photo {
   id: ID;
   name: string;
   /** JPEG data URL, downscaled when it was taken */
   dataUrl: string;
-  /** where its pin sits on the plan (meters) */
+  /** where its pin sits on the plan (meters) — used when anchor is 'point', and as the fallback */
   x: number;
   y: number;
-  /** what it documents, when it was taken from a room's or a wall's panel */
+  /** what it documents: the wall, door/window or room it is pinned to, or what room it was taken from */
   subjectId: ID | null;
+  /** how the pin follows the plan */
+  anchor: PhotoAnchor;
+  /** where along an anchored wall the pin sits, 0..1 */
+  anchorT: number;
   note: string;
+  /** image height / width, so marks keep their shape on any screen */
+  aspect: number;
+  /** metres per unit of image width, worked out from the first line given a real length */
+  scale: number | null;
+  /** measurements, arrows and notes drawn on the photo */
+  marks: PhotoMark[];
   /** ISO timestamp */
   takenAt: string;
 }

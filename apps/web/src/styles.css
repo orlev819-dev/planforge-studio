@@ -491,3 +491,30 @@ input.laser-armed + em { color: var(--accent); font-weight: 600; }
   .toolbar button { min-height: 48px; padding: 6px 2px; }
   .toolbar .ic { width: 19px; height: 19px; }
 }
+
+/* ---------- measuring on a site photo ---------- */
+.modal.wide { width: min(1040px, 96vw); }
+.photo-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.photo-canvas { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+/* the figure is exactly the size of the picture, so the marks sit where they were drawn */
+.photo-fit { position: relative; display: inline-block; margin: 0; line-height: 0; }
+.photo-fit img { display: block; max-width: 100%; max-height: 62vh; width: auto; height: auto; user-select: none; -webkit-user-select: none; }
+.photo-marks { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.photo-marks.tool-select { cursor: default; }
+.photo-marks .mk { cursor: pointer; }
+.photo-marks .mk.on line, .photo-marks .mk.on rect { filter: drop-shadow(0 0 3px rgba(29, 124, 242, .9)); }
+/* the labels and notes drawn on a photo */
+.photo-labels { position: absolute; inset: 0; pointer-events: none; }
+.photo-labels > * { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+  font: 600 12.5px system-ui, sans-serif; line-height: 1.25; background: #fff; border: 1.5px solid; border-radius: 7px;
+  padding: 3px 7px; white-space: nowrap; box-shadow: 0 1px 3px rgba(16, 24, 40, .25); }
+.photo-labels .ph-len.approx { font-weight: 500; opacity: .92; }
+.photo-labels .ph-note { max-width: 46%; white-space: normal; text-align: start; }
+.photo-labels > .on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+.photo-open { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel-2); cursor: pointer; }
+.photo-open:hover { border-color: var(--accent); }
+.photo-open .photo-full { margin: 0; }
+.photo-open-tag { position: absolute; inset-inline-end: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent); color: #fff; font-size: 12px; padding: 5px 10px; border-radius: 999px; box-shadow: var(--card-shadow); }
+.pin-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.pin-row .hint-text { width: 100%; margin: 0 0 2px; }

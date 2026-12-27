@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { Floor, Opening } from '../../../../packages/shared-types/src/index';
+import type { Floor, ID, Opening } from '../../../../packages/shared-types/src/index';
 import {
   roomMetrics, floorMetrics, wallMetrics, formatArea, formatLength, formatVolume, setWallLength, setWallAngle, updateWall, updateRoom, updateOpening,
   updateFurniture, moveVertex, roomEdgeWalls, rotateRoom, deleteEntity, addOpening, mergeRooms, splitRoom, objectToWallDistance, deleteCorner, mergeWallsAt,
-  updateFloorProps, wallLength, dist, updateCeilingDrop, ceilingAbove, setRoomEdgeInteriorLength, setWallLocked, openingOffsets, setOpeningOffset, addPhoto, updatePhoto, interiorPoint, roomPoints,
+  updateFloorProps, wallLength, dist, updateCeilingDrop, ceilingAbove, setRoomEdgeInteriorLength, setWallLocked, openingOffsets, setOpeningOffset, addPhoto, updatePhoto, setPhotoAnchor, interiorPoint, roomPoints,
 } from '../../../../packages/geometry/src/index';
-import { editFloor, editProject, getState, select, setTool, toast, useStore, currentFloor } from '../store';
+import { editFloor, editProject, getState, select, setState, setTool, toast, useStore, currentFloor } from '../store';
 import { useT } from '../i18n';
 import { materialColor } from '../../../../packages/renderer-3d/src/mesh';
 import { catalogById } from '../../../../packages/shared-types/src/catalog';
@@ -290,11 +290,14 @@ export function Inspector() {
     const ph = floor.photos[id];
     return (
       <Panel title={t('photo')} testId="inspector-photo">
-        <img className="photo-full" data-testid="photo-image" src={ph.dataUrl} alt={ph.name}
-          onClick={() => { const w = window.open(); if (w) w.document.write(`<img src="${ph.dataUrl}" style="max-width:100%">`); }} />
+        <button className="photo-open" data-testid="photo-open" onClick={() => setState({ photoDialog: id })} title={t('photoMeasureOpen')}>
+          <img className="photo-full" data-testid="photo-image" src={ph.dataUrl} alt={ph.name} />
+          <span className="photo-open-tag"><Icon name="dimension" size={16} /> {t('photoMeasureOpen')}</span>
+        </button>
+        {!!(ph.marks ?? []).length && <div className="hint-text" data-testid="photo-marks-count">{t('marks')}: {ph.marks.length}</div>}
         <TextField label={t('name')} value={ph.name} testId="photo-name" onCommit={(v) => editFloor('Rename photo', (f) => updatePhoto(f, id, { name: v }))} />
         <TextField label={t('photoNote')} value={ph.note} multiline testId="photo-note" onCommit={(v) => editFloor('Photo note', (f) => updatePhoto(f, id, { note: v }))} />
-        {ph.subjectId && floor.rooms[ph.subjectId] && <div className="hint-text" data-testid="photo-subject">{t('room')}: {floor.rooms[ph.subjectId].name}</div>}
+        <PhotoPin id={id} />
         {ph.takenAt && <div className="hint-text">{new Date(ph.takenAt).toLocaleString()}</div>}
         <button className="btn danger" onClick={() => { editFloor('Delete photo', (f) => deleteEntity(f, id)); select([]); }}>{t('delete')}</button>
       </Panel>
@@ -424,9 +427,10 @@ function RoomPhotos({ roomId, floor }: { roomId: string; floor: Floor }) {
       </div>
       <button className="btn" data-testid="room-add-photo" onClick={() => setOpen(true)}><Icon name="camera" size={16} /> {t('addPhoto')}</button>
       {open && (
-        <CameraDialog onClose={() => setOpen(false)} onPhoto={(dataUrl) => {
+        <CameraDialog onClose={() => setOpen(false)} onPhoto={(dataUrl, aspect) => {
           const p = interiorPoint(roomPoints(floor, floor.rooms[roomId]));
-          editFloor('Add photo', (f) => addPhoto(f, { name: '', dataUrl, x: p.x, y: p.y, subjectId: roomId, note: '' }).floor);
+          // taken from a room's panel: pinned to that room, so the pin follows it
+          editFloor('Add photo', (f) => addPhoto(f, { name: '', dataUrl, x: p.x, y: p.y, subjectId: roomId, note: '', aspect, anchor: 'room' }).floor);
         }} />
       )}
     </details>
@@ -435,4 +439,29 @@ function RoomPhotos({ roomId, floor }: { roomId: string; floor: Floor }) {
 
 function Panel({ title, children, testId }: { title: string; children: React.ReactNode; testId?: string }) {
   return <section className="panel" data-testid={testId}><h3>{title}</h3>{children}</section>;
+}
+
+
+/** What a photo is pinned to: a wall, a door/window, a room — or a free point on the plan. */
+function PhotoPin({ id }: { id: ID }) {
+  const { t } = useT();
+  const floor = useStore((s) => currentFloor(s))!;
+  const pinning = useStore((s) => s.pinPhoto) === id;
+  const ph = floor.photos![id]!;
+  const target = ph.subjectId
+    ? floor.walls[ph.subjectId] ? `${t('pinWall')}`
+      : floor.openings[ph.subjectId] ? `${t(floor.openings[ph.subjectId]!.kind)}`
+        : floor.rooms[ph.subjectId] ? floor.rooms[ph.subjectId]!.name : null
+    : null;
+  const label = ph.anchor === 'point' || !target ? t('pinPoint') : target;
+  return (
+    <div className="pin-row">
+      <div className="hint-text" data-testid="photo-anchor">{t('pinTo')}: <b>{label}</b></div>
+      {pinning
+        ? <button className="btn sm" data-testid="photo-pin-cancel" onClick={() => setState({ pinPhoto: null })}>{t('pinCancel')}</button>
+        : <button className="btn sm" data-testid="photo-pin" onClick={() => setState({ pinPhoto: id })}><Icon name="plan" size={16} /> {t('pinPick')}</button>}
+      {ph.anchor !== 'point' && <button className="btn sm" data-testid="photo-unpin" onClick={() => editFloor('Unpin photo', (f) => setPhotoAnchor(f, id, 'point', null))}>{t('pinFree')}</button>}
+      {pinning && <p className="hint-text" data-testid="photo-pin-hint">{t('pinPickHint')}</p>}
+    </div>
+  );
 }

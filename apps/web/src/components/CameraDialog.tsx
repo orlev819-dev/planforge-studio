@@ -16,13 +16,13 @@ export function shrinkToJpeg(src: CanvasImageSource, w: number, h: number): stri
   return c.toDataURL('image/jpeg', QUALITY);
 }
 
-export function fileToJpeg(file: File): Promise<string> {
+export function fileToJpeg(file: File): Promise<{ dataUrl: string; aspect: number }> {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onerror = () => rej(r.error ?? new Error('Could not read the file'));
     r.onload = () => {
       const img = new Image();
-      img.onload = () => res(shrinkToJpeg(img, img.naturalWidth || 1, img.naturalHeight || 1));
+      img.onload = () => res({ dataUrl: shrinkToJpeg(img, img.naturalWidth || 1, img.naturalHeight || 1), aspect: (img.naturalHeight || 3) / (img.naturalWidth || 4) });
       img.onerror = () => rej(new Error('Unreadable image'));
       img.src = String(r.result);
     };
@@ -35,13 +35,13 @@ export function fileToJpeg(file: File): Promise<string> {
  * that is refused or unavailable the dialog falls back to the system picker, which on a phone or
  * tablet still offers the camera. Returns a downscaled JPEG data URL.
  */
-export function CameraDialog({ title, onClose, onPhoto }: { title?: string; onClose: () => void; onPhoto: (dataUrl: string) => void }) {
+export function CameraDialog({ title, onClose, onPhoto }: { title?: string; onClose: () => void; onPhoto: (dataUrl: string, aspect: number) => void }) {
   const { t } = useT();
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [shot, setShot] = useState<string | null>(null);
+  const [shot, setShot] = useState<{ dataUrl: string; aspect: number } | null>(null);
 
   useEffect(() => {
     let dead = false;
@@ -66,10 +66,10 @@ export function CameraDialog({ title, onClose, onPhoto }: { title?: string; onCl
     if (!v) return;
     const w = v.videoWidth || v.clientWidth, h = v.videoHeight || v.clientHeight;
     if (!w || !h) { toast(t('cameraNotReady'), 'error'); return; }
-    setShot(shrinkToJpeg(v, w, h));
+    setShot({ dataUrl: shrinkToJpeg(v, w, h), aspect: h / w });
   }
 
-  const use = () => { if (shot) { onPhoto(shot); onClose(); } };
+  const use = () => { if (shot) { onPhoto(shot.dataUrl, shot.aspect); onClose(); } };
 
   return (
     <Modal title={title ?? t('takePhoto')} onClose={onClose} testId="camera-dialog"
@@ -81,7 +81,7 @@ export function CameraDialog({ title, onClose, onPhoto }: { title?: string; onCl
           : <button className="btn primary" data-testid="camera-shutter" disabled={!live} onClick={take}>{t('takePhoto')}</button>}
       </>}>
       {shot
-        ? <img className="import-preview" data-testid="camera-shot" src={shot} alt={t('takePhoto')} />
+        ? <img className="import-preview" data-testid="camera-shot" src={shot.dataUrl} alt={t('takePhoto')} />
         : <video ref={video} className="camera-view" data-testid="camera-view" playsInline muted />}
       {error && <p className="hint-text" data-testid="camera-error">{t('cameraFallback')} — {error}</p>}
       <label className="field">

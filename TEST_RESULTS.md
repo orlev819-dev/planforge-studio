@@ -148,3 +148,12 @@ the card's status badge and the "start your next project" block are there, and t
 grid and list views change the row height and the choice survives a reload ·
 the side rail shows its labels at 1440 and collapses to icons (still reachable) at 900 ·
 on a 1180 × 820 iPad every top-bar control, Export included, is inside the screen and the whole tool rail fits without scrolling.
+
+## Photos pinned to the plan, and measured on (7 unit + 4 E2E)
+Unit (7): a photo pinned to a wall takes the point on it nearest where it sat, and moves with that wall · pinned to a door it sits at the door's centre, to a room at the room's centre, and unpinning leaves it where it was ·
+a line told its real length sets the photo's scale, a second line is read off that scale and reported as not exact, measuring it too overrides the estimate, and clearing the last measured line clears the scale ·
+a 4:3 photo measures the same across and down · arrows and notes live alongside the lines, only a line carries a length, and a line shorter than 2% of the photo is refused ·
+clearing the scale keeps the marks and drops every length · pins and marks survive a save, and a project saved before any of this existed loads as a free pin with no marks.
+E2E (4): a photo taken on a wall is pinned to it, and dragging the wall a metre takes the pin along · a photo taken inside a room is a free pin, then pinned to the room by tapping it, then to a wall, then freed ·
+drawing a 60 cm line sets the scale (1.2 m across the photo), the next line reads ≈ 0.30 m, a note and an arrow are added, and all four marks survive closing the photo and reloading ·
+clearing the scale leaves the drawing with no lengths, and a mark is tapped and deleted.

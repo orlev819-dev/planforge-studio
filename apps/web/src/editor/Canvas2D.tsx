@@ -4,13 +4,13 @@
  * and commit a single undoable command on release.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Floor, ID, Opening, Vec2, Wall } from '../../../../packages/shared-types/src/index';
+import type { Floor, ID, Opening, PhotoAnchor, Vec2, Wall } from '../../../../packages/shared-types/src/index';
 import { GeometryError } from '../../../../packages/shared-types/src/index';
 import {
   addAnnotation, addDimension, addFurniture, addOpening, addPartitionWall, addRoom, deleteEntity, dist, formatLength, furnitureCorners, insertCorner,
   moveRoom, moveVertex, moveWall, norm, openingGeometry, perp, pointInPolygon, projectOnSegment, roomPoints, sub, updateFurniture, updateOpening, updateWall,
   wallEnds, rotateRoom, objectToWallDistance, addCeilingDrop, updateCeilingDrop, ceilingAbove, deleteCorner, mergeWallsAt, signedArea, polygonArea, formatArea, bbox, parseLength,
-  closeWallLoop, wallLoopAt, openingOffsets, addPhoto, add, scale,
+  closeWallLoop, wallLoopAt, openingOffsets, addPhoto, photoPin, setPhotoAnchor, add, scale,
   captureState, captureOutline, suggestHeading, headingDir, type CaptureSeg,
 } from '../../../../packages/geometry/src/index';
 import { buildDrawing, drawingBounds, type Layer } from '../../../../packages/cad-io/src/drawing';
@@ -71,7 +71,8 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
   const [marquee, setMarquee] = useState<{ a: Vec2; b: Vec2 } | null>(null);
   const [typed, setTyped] = useState('');
   const [menu, setMenu] = useState<{ x: number; y: number; hit: Hit | null; world: Vec2 } | null>(null);
-  const [camera, setCamera] = useState<Vec2 | null>(null);   // where a photo about to be taken will be pinned
+  // where a photo about to be taken will be pinned, and what it is pinned to when the tap landed on something
+  const [camera, setCamera] = useState<{ p: Vec2; anchor: PhotoAnchor; subjectId: ID | null } | null>(null);
   /** walking a room wall by wall: where it started, the walls so far, and the direction offered next */
   const [cap, setCap] = useState<{ origin: Vec2; segs: CaptureSeg[]; heading: number } | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
@@ -207,7 +208,7 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     }
     const furn = Object.values(f.furniture);
     for (let i = furn.length - 1; i >= 0; i--) if (pointInPolygon(w, furnitureCorners(furn[i]))) return { type: 'furniture', id: furn[i].id };
-    for (const ph of Object.values(f.photos ?? {})) if (dist(ph, w) < Math.max(0.3, tol)) return { type: 'photo', id: ph.id };
+    for (const ph of Object.values(f.photos ?? {})) if (dist(photoPin(f, ph), w) < Math.max(0.3, tol)) return { type: 'photo', id: ph.id };
     for (const a of Object.values(f.annotations)) if (dist(a, w) < Math.max(0.3, tol)) return { type: 'annotation', id: a.id };
     if (getState().layers.ceilings) for (const c of Object.values(f.ceilingDrops ?? {})) if (pointInPolygon(w, furnitureCorners(c))) return { type: 'ceiling', id: c.id };
     for (const d of Object.values(f.dimensions)) {
@@ -509,6 +510,16 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     const w = toWorld(view.current, s.x, s.y);
     if (e.button === 1 || tool === 'pan' || space.current) { inter.current = { kind: 'pan', sx: s.x, sy: s.y, ox: view.current.ox, oy: view.current.oy }; return; }
     const sn = snap(w, { anchor: (tool === 'wall' || tool === 'railing') ? wallStart : tool === 'room' ? poly[poly.length - 1] ?? null : null, alt: e.altKey });
+    const pinning = getState().pinPhoto;
+    if (pinning) {
+      const h = hitTest(w, shown, { vertices: false });
+      const kind = h && (h.type === 'wall' ? 'wall' : h.type === 'opening' ? 'opening' : h.type === 'room' ? 'room' : null);
+      if (!h || !kind) { toast(t('pinPickHint'), 'error'); return; }
+      editFloor('Pin photo', (f) => setPhotoAnchor(f, pinning, kind, h.id));
+      setState({ pinPhoto: null });
+      select([pinning]);
+      return;
+    }
     switch (tool) {
       case 'select': {
         const hit = hitTest(w);
@@ -526,7 +537,7 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
         const extra: Record<string, number> = {};
         if (hit.type === 'furniture' || hit.type === 'resize-handle' || hit.type === 'rotate-handle') { const fu = floor.furniture[id]; Object.assign(extra, { x: fu.x, y: fu.y, w: fu.width, d: fu.depth, r: fu.rotation }); }
         if (hit.type === 'annotation') { const a = floor.annotations[id]; Object.assign(extra, { x: a.x, y: a.y }); }
-        if (hit.type === 'photo') { const ph = floor.photos[id]; Object.assign(extra, { x: ph.x, y: ph.y }); }
+        if (hit.type === 'photo') { const ph = floor.photos[id]; const pp = photoPin(floor, ph); Object.assign(extra, { x: pp.x, y: pp.y }); }
         if (hit.type === 'ceiling') { const c = floor.ceilingDrops[id]; Object.assign(extra, { x: c.x, y: c.y }); }
         const room = getState().selection.length > 1 && hit.type === 'room';
         if (room) { /* multi-room drags are not supported; only select */ return; }
@@ -567,7 +578,14 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
         return;
       }
       case 'capture': { if (!cap) setCap({ origin: sn.p, segs: [], heading: 0 }); return; }
-      case 'photo': { setCamera(sn.p); return; }
+      case 'photo': {
+        // tapping a wall or a door/window pins the new photo to it; anywhere else is a free pin
+        // (a point inside a room stays a point: pin it to the room from the panel if that is what you want)
+        const h = hitTest(w, shown, { vertices: false });
+        const kind: PhotoAnchor | null = h && (h.type === 'wall' ? 'wall' : h.type === 'opening' ? 'opening' : null);
+        setCamera({ p: sn.p, anchor: kind ?? 'point', subjectId: kind ? h!.id : null });
+        return;
+      }
       case 'eraser': { const h = hitTest(w); if (h && h.type !== 'rotate-handle' && h.type !== 'resize-handle') editFloor('Erase', (f) => deleteEntity(f, h.id)); return; }
       case 'calibrate': {
         const pts = [...calib, w];
@@ -679,7 +697,20 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
       }
       case 'ceiling': next = tryCmd(() => updateCeilingDrop(base, h.id, { x: +(it.extra!.x + q(dx)).toFixed(4), y: +(it.extra!.y + q(dy)).toFixed(4) })); break;
       case 'annotation': next = tryCmd(() => ({ ...base, annotations: { ...base.annotations, [h.id]: { ...base.annotations[h.id], x: it.extra!.x + q(dx), y: it.extra!.y + q(dy) } } })); break;
-      case 'photo': next = tryCmd(() => ({ ...base, photos: { ...base.photos, [h.id]: { ...base.photos[h.id], x: it.extra!.x + q(dx), y: it.extra!.y + q(dy) } } })); break;
+      case 'photo': {
+        const ph0 = base.photos[h.id];
+        const to = { x: it.extra!.x + q(dx), y: it.extra!.y + q(dy) };
+        if (ph0.anchor === 'wall' && ph0.subjectId && base.walls[ph0.subjectId]) {
+          // a photo pinned to a wall slides along that wall
+          const wl = base.walls[ph0.subjectId];
+          const a = base.vertices[wl.a], b = base.vertices[wl.b];
+          const t = Math.min(1, Math.max(0, projectOnSegment(to, a, b).t));
+          next = tryCmd(() => ({ ...base, photos: { ...base.photos, [h.id]: { ...ph0, anchorT: t } } }));
+        } else if (ph0.anchor === 'point') {
+          next = tryCmd(() => ({ ...base, photos: { ...base.photos, [h.id]: { ...ph0, x: to.x, y: to.y } } }));
+        }
+        break;
+      }
       default: break;
     }
     if (next) setPreview(next);
@@ -736,7 +767,12 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     }
   }
 
-  function onDoubleClick() { if (tool === 'room' && poly.length >= 3) finishPolygon(poly); }
+  function onDoubleClick(e: React.MouseEvent) {
+    if (tool === 'room' && poly.length >= 3) { finishPolygon(poly); return; }
+    const s0 = local(e as unknown as React.PointerEvent);
+    const h = hitTest(toWorld(view.current, s0.x, s0.y));
+    if (h?.type === 'photo') setState({ photoDialog: h.id });
+  }
 
   function onWheel(e: React.WheelEvent) {
     const s = local(e);
@@ -822,7 +858,7 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
     const S = (p: Vec2) => toScreen(v, p);
     // site photos: a camera pin where each was taken
     if (!hidden.has('text')) for (const ph of Object.values(shown.photos ?? {})) {
-      const p = S(ph);
+      const p = S(photoPin(shown, ph));
       const on = selection.includes(ph.id);
       ctx.save();
       ctx.beginPath(); ctx.arc(p.x, p.y, on ? 13 : 11, 0, Math.PI * 2);
@@ -834,6 +870,20 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
       ctx.moveTo(p.x - 2, p.y - 3.5); ctx.lineTo(p.x - 1, p.y - 5.5); ctx.lineTo(p.x + 1.6, p.y - 5.5); ctx.lineTo(p.x + 2.6, p.y - 3.5);
       ctx.stroke();
       ctx.beginPath(); ctx.arc(p.x, p.y + 0.6, 2.2, 0, Math.PI * 2); ctx.stroke();
+      // pinned to a wall, a door/window or a room: a small tack, so it is clear the pin follows it
+      if (ph.anchor !== 'point') {
+        ctx.beginPath(); ctx.moveTo(p.x + 7.5, p.y - 7.5); ctx.lineTo(p.x + 11.5, p.y - 11.5);
+        ctx.strokeStyle = '#1d7cf2'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x + 12.6, p.y - 12.6, 2.4, 0, Math.PI * 2); ctx.fillStyle = '#1d7cf2'; ctx.fill();
+      }
+      // how many measurements are drawn on it
+      const nm = (ph.marks ?? []).length;
+      if (nm) {
+        ctx.beginPath(); ctx.arc(p.x - 10, p.y - 9, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8590c'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '600 9px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(nm), p.x - 10, p.y - 8.6);
+      }
       ctx.restore();
     }
     // the room being walked wall by wall: the corners so far, each length, and the way back
@@ -1090,9 +1140,13 @@ export function Canvas2D({ floor, onCalibrate }: { floor: Floor; onCalibrate: (a
       )}
       {dragError && <div className="canvas-error" role="alert">{dragError}</div>}
       {camera && (
-        <CameraDialog onClose={() => { setCamera(null); setTool('select'); }} onPhoto={(dataUrl) => {
+        <CameraDialog onClose={() => { setCamera(null); setTool('select'); }} onPhoto={(dataUrl, aspect) => {
           let id: ID | null = null;
-          editFloor('Add photo', (f) => { const r = addPhoto(f, { name: '', dataUrl, x: camera.x, y: camera.y, subjectId: null, note: '' }); id = r.id; return r.floor; });
+          editFloor('Add photo', (f) => {
+            const r = addPhoto(f, { name: '', dataUrl, x: camera.p.x, y: camera.p.y, subjectId: camera.subjectId, note: '', aspect });
+            id = r.id;
+            return camera.anchor === 'point' ? r.floor : setPhotoAnchor(r.floor, r.id, camera.anchor, camera.subjectId);
+          });
           if (id) select([id]);
         }} />
       )}
